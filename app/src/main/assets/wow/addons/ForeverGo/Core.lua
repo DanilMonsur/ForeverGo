@@ -291,6 +291,12 @@ function ns.CanTouch(frame) return not (InCombatLockdown() and frame:IsProtected
 
 function ns.Screen() return UIParent:GetWidth(), UIParent:GetHeight() end
 
+-- The game stands upright (an upright build): too narrow for a row of frames beside each other.
+function ns.Upright()
+	local w, h = ns.Screen()
+	return w < h
+end
+
 -- The frames themselves, never ContainerFrameSettingsManager:GetBagsShown(): that one stores its list (and the list of bag frames
 -- behind it) for Blizzard's own code, so a call from here taints the next bank visit. The free first bank slot is then refused
 -- ("blocked from an action") and BankPanel.bankType stays tainted, which blocks every item used from the bags after it.

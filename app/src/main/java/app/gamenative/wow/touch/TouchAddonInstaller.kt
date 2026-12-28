@@ -98,14 +98,16 @@ object TouchAddonInstaller {
 
     private fun screenOf(context: Context): TouchScreen {
         val metrics = context.resources.displayMetrics
-        val (w, h) = maxOf(metrics.widthPixels, metrics.heightPixels) to minOf(metrics.widthPixels, metrics.heightPixels)
+        val (long, short) = maxOf(metrics.widthPixels, metrics.heightPixels) to minOf(metrics.widthPixels, metrics.heightPixels)
+        val (w, h) = if (BuildConfig.UPRIGHT) short to long else long to short
         val dpi = ((metrics.xdpi + metrics.ydpi) / 2).takeIf { it > 0f } ?: 160f
         return TouchScreen(w, h, metrics.density, h / dpi, cutoutPx(context) / metrics.density)
     }
 
     // The game draws under the cutout; any orientation puts it on one edge, so the deepest inset is the one to clear.
     fun cutoutPx(context: Context): Int {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
+        // Upright the camera is on the top edge, and this keeps the side edges clear.
+        if (BuildConfig.UPRIGHT || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
 
         val cutout = context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.cutout ?: return 0
         return maxOf(cutout.safeInsetTop, cutout.safeInsetBottom, cutout.safeInsetLeft, cutout.safeInsetRight)

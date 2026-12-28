@@ -1,6 +1,7 @@
 package app.gamenative.ui.enums
 
 import android.content.pm.ActivityInfo
+import app.gamenative.BuildConfig
 import java.util.EnumSet
 
 enum class Orientation(val activityInfoValue: Int, val angleRanges: Array<IntRange>) {
@@ -12,6 +13,9 @@ enum class Orientation(val activityInfoValue: Int, val angleRanges: Array<IntRan
     ;
 
     companion object {
+        /** What the running game asks for: portrait in an upright build, else [chosen]. */
+        fun forGame(chosen: EnumSet<Orientation>, upright: Boolean = BuildConfig.UPRIGHT): EnumSet<Orientation> = if (upright) EnumSet.of(PORTRAIT) else chosen
+
         fun fromActivityInfoValue(value: Int): Orientation =
             Orientation.entries.firstOrNull { it.activityInfoValue == value } ?: UNSPECIFIED
 

@@ -35,4 +35,9 @@ class FitScreenSizeTest {
         assertEquals("1280x720", fitScreenSize("1280x720", 0, 0))
     }
 
+    @Test
+    fun upright_standsAnySizeOnItsShortSide() {
+        assertEquals("628x1466", uprightSize(fitScreenSize("1280x720", 1080, 2520)))
+        assertEquals("720x1280", uprightSize("720x1280"))
+    }
 }

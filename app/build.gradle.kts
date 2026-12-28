@@ -80,7 +80,10 @@ android {
         // Package of the renamed app allowed to import these settings. -Pdev installs beside it.
         val newPackage = if (dev) "app.forevergo.dev" else "app.forevergo"
         buildConfigField("String", "NEW_PACKAGE", "\"${javaString(newPackage)}\"")
-        manifestPlaceholders["appLabel"] = if (dev) "ForeverGo Dev" else "@string/app_name"
+        // -Pupright (with -Pdev only): the game runs in portrait for one-handed play. The launcher stays landscape.
+        val upright = dev && providers.gradleProperty("upright").isPresent
+        buildConfigField("boolean", "UPRIGHT", "$upright")
+        manifestPlaceholders["appLabel"] = if (upright) "ForeverGo Upright" else if (dev) "ForeverGo Dev" else "@string/app_name"
         if (dev) {
             applicationIdSuffix = ".dev"
             versionCode = 234

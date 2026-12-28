@@ -354,7 +354,14 @@ internal fun fitScreenSizeToWindow(context: Context, baseSize: String, choice: R
     } else {
         context.resources.displayMetrics.let { it.widthPixels to it.heightPixels }
     }
-    return renderSize(choice, baseSize, windowWidth, windowHeight)
+    val landscape = renderSize(choice, baseSize, windowWidth, windowHeight)
+    return if (BuildConfig.UPRIGHT) uprightSize(landscape) else landscape
+}
+
+/** A "WxH" size stood on its short side. */
+internal fun uprightSize(size: String): String {
+    val (a, b) = size.split("x").map { it.toInt() }
+    return "${minOf(a, b)}x${maxOf(a, b)}"
 }
 
 /**

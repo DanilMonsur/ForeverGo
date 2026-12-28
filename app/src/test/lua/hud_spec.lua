@@ -183,6 +183,28 @@ for _, def in ipairs(elements) do ids[def.id] = def end
 for _, id in ipairs({ "blz:buffs", "blz:debuffs", "blz:castbar", "blz:minimap", "blz:loot", "blz:vehicle" }) do assert(ids[id] and ids[id].blizz, id .. " registered") end
 
 -- Own frames are moved only through the C methods, from the grid rect.
+-- Upright (a folded phone's cover screen, 1080 x 2520 at 2.625): every box on screen, none of the row's frames on another.
+do
+	local dp, cutout, upright = ns.Dp, ns.Cutout, ns.Upright
+	ns.Screen = function() return 329, 768 end
+	ns.Dp = function(v) return v * 768 / 960 end
+	ns.Cutout = function() return 0 end
+	ns.Upright = function() return true end
+	local r, W, H = ns.HudRects(), 329, 768
+	local names = { "player", "target", "tracker", "minimap", "buff", "debuff", "focus", "chat", "cast" }
+	for _, a in ipairs(names) do
+		local x = r[a]
+		assert(x.l >= -0.01 and x.t >= -0.01 and x.r <= W + 0.01 and x.b <= H + 0.01, "upright, on screen: " .. a)
+		assert(not x.frameScale or x.frameScale > 0, "upright, a scale the client takes: " .. a)
+		for _, b in ipairs(names) do
+			local y = r[b]
+			assert(a == b or x.w <= 0 or y.w <= 0 or x.r <= y.l + 0.01 or y.r <= x.l + 0.01 or x.b <= y.t + 0.01 or y.b <= x.t + 0.01, "upright, apart: " .. a .. " and " .. b)
+		end
+	end
+	assert(r.chat.b <= H - ns.Dp(246), "upright, the chat clears the wheel")
+	ns.Screen, ns.Dp, ns.Cutout, ns.Upright = screen, dp, cutout, upright
+end
+
 local rects, g = ns.HudRects(), ns.Grid()
 local function near(a, b, what) assert(math.abs(a - b) < 1e-3, what or (a .. " ~= " .. b)) end
 assert(BuffFrame.points[1][1] == "TOPRIGHT", "buffs anchored by the right edge")

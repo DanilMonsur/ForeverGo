@@ -166,6 +166,12 @@ function ns.CrestPortrait(owner)
 end
 
 function ns.Dock()
+	-- Upright, windows take the full width above the wheel.
+	if ns.Upright and ns.Upright() then
+		local w, h = ns.Screen()
+		return { left = MARGIN, right = w - MARGIN, top = MARGIN, topWide = MARGIN, narrowRight = w - MARGIN, bottom = h - ns.Dp(WHEEL_DP) - MARGIN }
+	end
+
 	local w, h = ns.Screen()
 	local right = ns.WheelLeft() - MARGIN
 	local rowLeft, rowTop, _, rowBottom = ns.Rect("topRow")

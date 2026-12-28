@@ -6,6 +6,7 @@ import android.hardware.display.DisplayManager
 import android.os.Build
 import android.view.Display
 import android.view.RoundedCorner
+import app.gamenative.BuildConfig
 import app.gamenative.wow.product.GameAccounts
 import org.json.JSONArray
 import org.json.JSONObject
@@ -55,7 +56,8 @@ object TouchLayoutStore {
         Placed("stick", Anchor.BOTTOMLEFT, 0f, 0f),
         Placed("mic", Anchor.BOTTOMLEFT, 192f, 10f),
         // Chat: 30 dp, centred 8 dp above the 26 dp mic (centre x 205 dp).
-        Placed("key:CHAT", Anchor.BOTTOMLEFT, 190f, 44f),
+        // Upright it would lie under Jump: above the stick's zone instead.
+        if (BuildConfig.UPRIGHT) Placed("key:CHAT", Anchor.LEFT, 10f, 50f) else Placed("key:CHAT", Anchor.BOTTOMLEFT, 190f, 44f),
         // Shift, Ctrl, Alt stacked in the bottom-left corner, left of the stick ring.
         Placed("latch", Anchor.BOTTOMLEFT, 3f, 8f),
         // Jump: 42 dp, centred under the lower end of the wheel arc (centre 189.5 / 43 dp from the bottom-right corner).

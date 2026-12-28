@@ -50,6 +50,8 @@ local MIC_LEFT_DP, MIC_SIZE_DP = 192, 26
 local JUMP_X_DP, JUMP_SIZE_DP = 168.5, 42
 -- Cast bar above the wheel's bottom edge.
 local CAST_Y_DP = 82
+-- Upright: the auras start this far under the minimap, below the app's two round buttons there, and the wheel's square is this tall.
+local AURA_UPRIGHT_DROP_DP, UPRIGHT_WHEEL_DP = 48, 262
 -- Hub Party page: the group frames' scale, in percent.
 local GROUP_SCALE = { min = 50, max = 150, default = 100 }
 
@@ -256,6 +258,27 @@ function ns.HudRects()
 	local stickR = ns.Dp(STICK_R_DP) * zoneH / (g.h * STICK_ZONE_H_FRAC)
 	local vw, vh = frameSize("MainMenuBarVehicleLeaveButton")
 	local vehicle = box(restX - vw / 2, restY - stickR - g.gap - vh, vw, vh)
+
+	-- Upright: target under the player and the quest column under both; auras right of them, under the minimap, with focus below;
+	-- the chat and the cast bar above the wheel.
+	if ns.Upright and ns.Upright() then
+		target = box(player.l, player.b + g.gap, pw, ph)
+		tabs = box(g.L, target.b + g.gap, tabs.w, tabs.h)
+		columnTop = grouped and tabs.b + g.gap or target.b + g.gap
+		tracker = box(trackerL, columnTop, tracker.w, math.max(0, stickTop - g.gap - columnTop))
+		party = box(g.L, columnTop, tracker.w, tracker.h)
+		party.scale = ns.HudGroupScale() / 100
+		pet.l, pet.t = player.l + PORTRAIT_X * pw / UNIT_W, player.b
+		pet.r, pet.b = pet.l + pet.w, pet.t + pet.h
+		auraR = g.w - g.R
+		auraW = auraR - player.r - g.gap
+		buff = auraBox(_G.BuffFrame, BUFF_PER_ROW, BUFF_MAX, BUFF_ROWS, auraR, minimap.b + ns.Dp(AURA_UPRIGHT_DROP_DP), auraW)
+		debuff = auraBox(_G.DebuffFrame, DEBUFF_PER_ROW, DEBUFF_MAX, DEBUFF_ROWS, auraR, buff.b + g.gap, auraW)
+		focus = box(auraR - pw, debuff.b + g.gap, pw, ph)
+		chatLeft = g.w * STICK_ZONE_W_FRAC + g.gap
+		chat = box(chatLeft, g.h - ns.Dp(UPRIGHT_WHEEL_DP) - g.gap - chatH, g.w - g.R - chatLeft, chatH)
+		cast = box((g.w - castW) / 2, chat.t - g.gap - castH, castW, castH)
+	end
 
 	local rects = {
 		player = player, pet = pet, xp = xp, buff = buff, debuff = debuff, tracker = tracker, tabs = tabs,
