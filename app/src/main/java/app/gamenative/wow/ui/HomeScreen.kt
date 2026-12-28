@@ -124,8 +124,10 @@ fun HomeScreen(
 
     Box(Modifier.fillMaxSize()) {
         val (bleedLeft, bleedRight) = LocalHeroBleed.current
-        Box(Modifier.fillMaxSize().background(Fw.Stone))
-        ArtImage(ForeverArt.KEY_ART, Modifier.fillMaxSize())
+        val tall = isTallWindow()
+        val behind = if (tall) Modifier.fillMaxSize().underInsets() else Modifier.fillMaxSize()
+        Box(behind.background(Fw.Stone))
+        ArtImage(ForeverArt.KEY_ART, behind)
         // Full-bleed like the art, not inside the padded content, where they stopped at the cutout inset. Between them the art keeps its strength.
         Box(Modifier.fillMaxWidth().height(100.dp).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))))
         Box(Modifier.fillMaxSize().background(FootShade))
@@ -136,7 +138,8 @@ fun HomeScreen(
             val density = LocalDensity.current
             var tiles by remember { mutableStateOf(with(density) { IntSize(229.dp.roundToPx(), 186.dp.roundToPx()) }) }
             val (tilesWidth, tilesHeight) = with(density) { tiles.width.toDp() to tiles.height.toDp() }
-            val tilesTop = if (narrow) 56.dp else 67.dp
+            // Held upright, the shortcuts are right above Play, where the thumb is.
+            val tilesTop = if (tall) maxOf(108.dp, maxHeight - Edge - PlayHeight - LineHeight - 12.dp - tilesHeight) else if (narrow) 56.dp else 67.dp
             val tilesBottom = tilesTop + tilesHeight
             // One line of text leaves the top of its 48 dp empty, so the shortcuts may reach into that.
             val controls = Edge + PlayHeight + LineHeight - 8.dp
@@ -163,13 +166,14 @@ fun HomeScreen(
                         onOpenGame = onOpenGame,
                         onOpenAccount = onOpenAccount,
                         onOpenAppSettings = onOpenAppSettings,
+                        fill = tall,
                         modifier = Modifier.padding(top = tilesTop).onSizeChanged { tiles = it },
                     )
 
                     BottomCluster(
                         launcher = launcher,
                         lineWidth = if (tilesBottom <= height - controls) room else beside,
-                        textWidth = beside,
+                        textWidth = if (tall) room else beside,
                         playFocus = playFocus,
                         gearFocus = gearFocus,
                         addonsFocus = addonsFocus,
@@ -251,6 +255,7 @@ private fun BoxScope.Shortcuts(
     addonCount: Int?,
     browserLogin: Boolean,
     rowHeight: Dp,
+    fill: Boolean,
     addonsFocus: FocusRequester,
     onOpenAddons: () -> Unit,
     onOpenGame: () -> Unit,
@@ -261,7 +266,7 @@ private fun BoxScope.Shortcuts(
     val update = launcher.appUpdate
     val divider = @Composable { HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Fw.ScrimLine) }
     // A long text first widens the card, then takes a second line.
-    Column(Modifier.align(Alignment.TopEnd).padding(end = Edge).then(modifier).widthIn(229.dp, 257.dp).width(IntrinsicSize.Max).fwCard(onArt = true)) {
+    Column(Modifier.align(Alignment.TopEnd).padding(end = Edge).then(modifier).then(if (fill) Modifier.padding(start = Edge).fillMaxWidth() else Modifier.widthIn(229.dp, 257.dp).width(IntrinsicSize.Max)).fwCard(onArt = true)) {
         Shortcut(
             title = stringResource(R.string.fw_addons),
             icon = FwIcons.Addons,

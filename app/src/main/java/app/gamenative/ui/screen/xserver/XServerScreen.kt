@@ -25,7 +25,6 @@ import android.view.InputDevice
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import app.gamenative.BuildConfig
-import app.gamenative.ui.enums.Orientation
 import app.gamenative.wow.GameCloser
 import app.gamenative.wow.GraphicsDrivers
 import app.gamenative.wow.GraphicsRecovery
@@ -420,7 +419,7 @@ fun XServerScreen(
 
     PluviaApp.events.emit(
         AndroidEvent.SetAllowedOrientation(
-            Orientation.forGame(PrefManager.allowedOrientation),
+            PrefManager.allowedOrientation,
         ),
     )
 

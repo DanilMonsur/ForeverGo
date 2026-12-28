@@ -176,7 +176,7 @@ class MainViewModel @Inject constructor(
         launchAppJob = viewModelScope.launch {
             setShowBootingSplash(true)
             updateBootingSplash(context.getString(R.string.fw_preparing_components), -1f)
-            PluviaApp.events.emit(AndroidEvent.SetAllowedOrientation(Orientation.forGame(PrefManager.allowedOrientation)))
+            PluviaApp.events.emit(AndroidEvent.SetAllowedOrientation(PrefManager.allowedOrientation))
 
             val apiJob = viewModelScope.async(Dispatchers.IO) {
                 ContainerUtils.getOrCreateContainer(context, appId)

@@ -780,7 +780,7 @@ data class FwRailItem(
 )
 
 /** Which edge of the screen the rail is on. Its marker faces the content. */
-enum class FwRailSide { Left, Right }
+enum class FwRailSide { Left, Right, Bottom }
 
 @Composable
 fun FwRail(
@@ -798,6 +798,17 @@ fun FwRail(
     fun longest(size: TextUnit) = with(density) { items.maxOf { measurer.measure(it.label, RailLabel.copy(fontSize = size), softWrap = false, maxLines = 1).size.width }.toDp() + 2.dp }
     val size = if (longest(10.sp) <= 64.dp) 10.sp else 9.5.sp
     val width = longest(size).coerceIn(53.dp, 64.dp)
+    if (side == FwRailSide.Bottom) {
+        Row(modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            items.forEach { item ->
+                val on = item.route == selected
+                Box(Modifier.weight(1f)) {
+                    RailEntry(item, on, onSelect, side, width, size, if (on && current != null) Modifier.focusRequester(current) else Modifier)
+                }
+            }
+        }
+        return
+    }
     BoxWithConstraints(modifier.width(width + 13.dp).fillMaxHeight()) {
         // On a short screen the gaps go first, then the rail scrolls.
         val gap = ((maxHeight - 52.dp * items.size) / items.size).coerceIn(0.dp, 5.dp)
@@ -822,7 +833,9 @@ private fun RailEntry(item: FwRailItem, on: Boolean, onSelect: (String) -> Unit,
     val tint = if (on) Fw.Bone else Fw.RailIdle
     val description = if (item.badge != null) "${item.label}, ${item.badge}" else item.label
     Box(Modifier.fillMaxWidth().height(52.dp)) {
-        if (on) {
+        if (on && side == FwRailSide.Bottom) {
+            Box(Modifier.align(Alignment.TopCenter).offset(y = (-4).dp).size(26.dp, 3.dp).background(Fw.Accent, AbsoluteRoundedCornerShape(bottomLeft = 2.dp, bottomRight = 2.dp)))
+        } else if (on) {
             val left = side == FwRailSide.Right
             val shape = if (left) AbsoluteRoundedCornerShape(topRight = 2.dp, bottomRight = 2.dp) else AbsoluteRoundedCornerShape(topLeft = 2.dp, bottomLeft = 2.dp)
             Box(Modifier.align(if (left) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight).size(3.dp, 26.dp).background(Fw.Accent, shape))

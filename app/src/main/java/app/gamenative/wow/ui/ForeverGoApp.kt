@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,6 +45,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -151,24 +155,25 @@ fun ForeverGoApp(
         val insets = WindowInsets.displayCutout.union(WindowInsets.systemBars)
         val density = LocalDensity.current
         val direction = LocalLayoutDirection.current
-        // The rail sits on the edge away from the camera cutout.
+        val tall = isTallWindow()
+        // The rail sits on the edge away from the camera cutout, or along the bottom of a tall window.
         val onRight = railOnRight(WindowInsets.displayCutout.getLeft(density, direction), WindowInsets.displayCutout.getRight(density, direction))
-        val railSide = if (onRight) WindowInsetsSides.Right else WindowInsetsSides.Left
+        val railSide = if (tall) WindowInsetsSides.Horizontal else if (onRight) WindowInsetsSides.Right else WindowInsetsSides.Left
         val contentSide = if (onRight) WindowInsetsSides.Left else WindowInsetsSides.Right
         // Rail background bleeds under its outer-edge inset; its items and all content stay clear of it.
         // The game itself isn't in this NavHost and still uses the whole screen.
-        val contentInsets = if (showRail) insets.only(contentSide) else insets
+        val contentInsets = if (showRail && !tall) insets.only(contentSide) else insets
         val bleed = with(density) { Pair(contentInsets.getLeft(density, direction).toDp(), contentInsets.getRight(density, direction).toDp()) }
-        Row(Modifier.fillMaxSize().background(Fw.Ground)) {
+        Shell(tall, Modifier.fillMaxSize().background(Fw.Ground)) { fill ->
             val rail = @Composable {
-                if (onRight) Box(Modifier.fillMaxHeight().width(1.dp).background(Fw.Rule))
+                if (tall) Box(Modifier.fillMaxWidth().height(1.dp).background(Fw.Rule)) else if (onRight) Box(Modifier.fillMaxHeight().width(1.dp).background(Fw.Rule))
                 val addonBadge = addonsState.value?.updates?.takeIf { it > 0 }?.toString()
                 Box(
                     Modifier
-                        .fillMaxHeight()
+                        .then(if (tall) Modifier.fillMaxWidth() else Modifier.fillMaxHeight())
                         .background(Fw.Rail)
-                        .windowInsetsPadding(insets.only(railSide + WindowInsetsSides.Vertical))
-                        .returnsFocus(if (onRight) Key.DirectionLeft else Key.DirectionRight)
+                        .windowInsetsPadding(insets.only(railSide + if (tall) WindowInsetsSides.Bottom else WindowInsetsSides.Vertical))
+                        .returnsFocus(if (tall) Key.DirectionUp else if (onRight) Key.DirectionLeft else Key.DirectionRight)
                         .focusProperties { enter = { railCurrent } }
                         .focusGroup(),
                 ) {
@@ -187,7 +192,7 @@ fun ForeverGoApp(
                             FwRailItem(Routes.GUIDES, stringResource(R.string.fw_help), FwIcons.Help),
                         ),
                         selected = route,
-                        side = if (onRight) FwRailSide.Right else FwRailSide.Left,
+                        side = if (tall) FwRailSide.Bottom else if (onRight) FwRailSide.Right else FwRailSide.Left,
                         current = railCurrent,
                         onSelect = { r ->
                             // Guides is a link to the website, not a launcher page, so the selected route stays.
@@ -199,12 +204,12 @@ fun ForeverGoApp(
                         },
                     )
                 }
-                if (!onRight) Box(Modifier.fillMaxHeight().width(1.dp).background(Fw.Rule))
+                if (!tall && !onRight) Box(Modifier.fillMaxHeight().width(1.dp).background(Fw.Rule))
             }
-            if (showRail && !onRight) rail()
-            Box(Modifier.weight(1f).fillMaxHeight()) {
+            if (showRail && !tall && !onRight) rail()
+            Box(fill) {
             if (route != null && route !in ownBackground) FwArtBackground()
-            Box(Modifier.fillMaxSize().windowInsetsPadding(if (showRail) insets.only(WindowInsetsSides.Vertical) else insets)) {
+            Box(Modifier.fillMaxSize().windowInsetsPadding(if (!showRail) insets else if (tall) insets.only(WindowInsetsSides.Top) else insets.only(WindowInsetsSides.Vertical))) {
             CompositionLocalProvider(LocalHeroBleed provides if (showRail) bleed else Pair(0.dp, 0.dp), LocalBarBleed provides bleed) {
             NavHost(nav, startDestination = startRoute) {
                 composable(Routes.HOME) {
@@ -277,7 +282,7 @@ fun ForeverGoApp(
             }
             }
             }
-            if (showRail && onRight) rail()
+            if (showRail && (tall || onRight)) rail()
         }
 
         if (showLoginDialog) {
@@ -450,6 +455,19 @@ fun ForeverGoApp(
 
 /** Screens whose own picture or black ground takes the place of the shared one. */
 private val ownBackground = setOf(Routes.HOME, Routes.FIRST_RUN, Routes.OVERNIGHT)
+
+/** Higher than wide and as narrow as a phone held upright: no room for anything beside the page. */
+@Composable
+internal fun isTallWindow(): Boolean {
+    val window = LocalWindowInfo.current.containerSize
+    return window.height > window.width && with(LocalDensity.current) { window.width.toDp() } < 600.dp
+}
+
+/** The rail beside the page, or below it in a [tall] window. The page takes the modifier it is given. */
+@Composable
+private fun Shell(tall: Boolean, modifier: Modifier, content: @Composable (Modifier) -> Unit) {
+    if (tall) Column(modifier) { content(Modifier.weight(1f).fillMaxWidth()) } else Row(modifier) { content(Modifier.weight(1f).fillMaxHeight()) }
+}
 
 /** The rail goes opposite the camera cutout; no cutout or equal insets keep it on the left. */
 internal fun railOnRight(cutoutLeftPx: Int, cutoutRightPx: Int) = cutoutLeftPx > cutoutRightPx

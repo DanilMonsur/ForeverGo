@@ -149,10 +149,9 @@ fun FirstRunScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val stepperWidth = if (maxWidth < 720.dp) 168.dp else 200.dp
         FwArtBackground(Modifier.underInsets())
-        Row(Modifier.fillMaxSize()) {
-            SetupStepper(step, stepperWidth)
-
-            Box(Modifier.weight(1f).fillMaxHeight()) {
+        val tall = isTallWindow()
+        val page = @Composable { fill: Modifier ->
+            Box(fill) {
                 key(step) {
                     when (step) {
                         Step.WELCOME -> Welcome(launcher, onNext = { step = Step.STORAGE }, onOpenAppSettings = onOpenAppSettings)
@@ -175,6 +174,19 @@ fun FirstRunScreen(
                         Step.SIGN_IN -> SignIn(launcher, onEditLogin, onDone, installedFresh)
                     }
                 }
+            }
+        }
+        if (tall) {
+            Column(Modifier.fillMaxSize()) {
+                SetupStrip(step)
+
+                page(Modifier.weight(1f).fillMaxWidth())
+            }
+        } else {
+            Row(Modifier.fillMaxSize()) {
+                SetupStepper(step, stepperWidth)
+
+                page(Modifier.weight(1f).fillMaxHeight())
             }
         }
     }
@@ -248,6 +260,36 @@ private fun RowScope.BackButton(onBack: () -> Unit) {
     Spacer(Modifier.weight(1f))
 }
 
+private fun markOf(index: Int, current: Int) = when {
+    index < current -> StepMark.Done
+    index == current -> StepMark.Current
+    else -> StepMark.Future
+}
+
+/** The steps in one line above the page, where a column of them has no room. Only the current one is named. */
+@Composable
+private fun SetupStrip(step: Step) {
+    Row(
+        Modifier.fillMaxWidth().background(Fw.Rail).padding(horizontal = 21.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        (Step.entries.map { it.label } + R.string.fw_home).forEachIndexed { index, label ->
+            val mark = markOf(index, step.ordinal)
+            StepGlyph(index + 1, mark)
+            if (mark == StepMark.Current) {
+                Text(
+                    stringResource(label),
+                    style = Fw.Heading.copy(fontSize = 13.sp, lineHeight = 16.sp, color = Fw.Bone),
+                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun SetupStepper(step: Step, width: Dp) {
     val current = step.ordinal
@@ -271,12 +313,7 @@ private fun SetupStepper(step: Step, width: Dp) {
     ) {
         Text(stringResource(R.string.fw_setup).uppercase(), style = Fw.Label)
         Step.entries.forEachIndexed { index, item ->
-            val mark = when {
-                index < current -> StepMark.Done
-                index == current -> StepMark.Current
-                else -> StepMark.Future
-            }
-            StepperEntry(index + 1, stringResource(item.label), mark)
+            StepperEntry(index + 1, stringResource(item.label), markOf(index, current))
         }
         StepperEntry(Step.entries.size + 1, stringResource(R.string.fw_home), StepMark.Future)
     }
